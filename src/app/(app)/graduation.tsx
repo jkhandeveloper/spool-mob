@@ -9,7 +9,7 @@ import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { cancelAllReminders, syncDailyReminder } from '@/lib/notifications';
 
-// P8 Classes completion: celebrate, adjust reminders, explain ongoing access
+// P8 Therapy goals completed: celebrate, adjust reminders, explain ongoing access
 export default function Graduation() {
   const c = useTheme();
   const qc = useQueryClient();
@@ -52,25 +52,25 @@ export default function Graduation() {
   return (
     <Screen back>
       <View style={{ alignItems: 'center', paddingVertical: Spacing.xl }}>
-        <Ionicons name="school-outline" size={64} color={c.text} />
+        <Ionicons name="ribbon-outline" size={64} color={c.text} />
       </View>
       {!graduated ? (
         <>
-          <T variant="title" center>Ready to complete your classes?</T>
+          <T variant="title" center>Ready to mark your therapy goals complete?</T>
           <Gap />
           <T center muted>
-            Finishing your classes is a real milestone. When you mark them complete, upcoming appointments are cleared,
+            Reaching your therapy goals is a real milestone. When you mark them complete, upcoming appointments are cleared,
             but everything you've written and saved stays with you.
           </T>
           <Gap size={Spacing.xl} />
           <InlineError message={graduate.error?.message} />
           <Gap size={8} />
-          <Button title="My classes are complete" onPress={() => graduate.mutate()} loading={graduate.isPending} />
+          <Button title="My therapy goals are complete" onPress={() => graduate.mutate()} loading={graduate.isPending} />
           <Button title="Not yet" variant="ghost" onPress={() => router.back()} />
         </>
       ) : (
         <>
-          <T variant="title" center>{justGraduated ? 'Congratulations 🎉' : 'Classes completed'}</T>
+          <T variant="title" center>{justGraduated ? 'Congratulations 🎉' : 'Therapy goals completed'}</T>
           <Gap />
           <T center muted>
             You did the work. Spool is still here for the loose threads: your journal, past summaries, goals and
@@ -89,7 +89,7 @@ export default function Graduation() {
           <Stack>
             <Button title="Keep daily reminders" onPress={() => keepReminders.mutate(true)} loading={keepReminders.isPending} />
             <Button title="Turn reminders off" variant="secondary" onPress={() => keepReminders.mutate(false)} disabled={keepReminders.isPending} />
-            <Button title="I'm starting classes again" variant="ghost" onPress={() => resume.mutate()} loading={resume.isPending} />
+            <Button title="I'm returning to therapy" variant="ghost" onPress={() => resume.mutate()} loading={resume.isPending} />
           </Stack>
         </>
       )}

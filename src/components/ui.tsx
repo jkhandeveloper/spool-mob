@@ -135,7 +135,10 @@ export function Screen({
   footer,
   refreshing,
   onRefresh,
-  edges = ['top', 'left', 'right'],
+  // 'bottom' keeps the footer clear of Android's navigation bar (the app is edge-to-edge) and
+  // the iOS home indicator. Inside the tabs the tab bar already covers that inset, and the
+  // native SafeAreaView only pads for the part of the inset the screen actually overlaps.
+  edges = ['top', 'left', 'right', 'bottom'],
 }: {
   children: ReactNode;
   scroll?: boolean;

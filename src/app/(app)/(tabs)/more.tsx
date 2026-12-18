@@ -34,9 +34,9 @@ export default function MoreScreen() {
           <ListRow icon="flag-outline" title="Goals" subtitle="Daily and weekly steps" onPress={() => router.push('/goals')} />
           <ListRow icon="leaf-outline" title="Meditations" onPress={() => router.push('/meditations')} />
           <ListRow
-            icon="school-outline"
-            title={user?.graduatedAt ? 'Classes completed' : 'Complete classes'}
-            subtitle={user?.graduatedAt ? 'Your journal and summaries stay with you' : 'Finished your classes? Mark the milestone'}
+            icon="ribbon-outline"
+            title="Therapy goals completed"
+            subtitle={user?.graduatedAt ? 'Your journal and summaries stay with you' : "Celebrate the progress you've made in therapy"}
             onPress={() => router.push('/graduation')}
           />
         </Stack>
