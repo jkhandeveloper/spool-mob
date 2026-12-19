@@ -105,7 +105,7 @@ Do not upload the `*-unsigned.ipa` artifact to Appetize. That file is a device
 build. Appetize needs the simulator `.app` bundle, compressed as a `.zip`. On a
 push to `main`, the CI workflow produces an artifact named
 `spool-<version>-<sha>-simulator.zip`; download that artifact from the
-`iOS Simulator build (Appetize)` job and upload the ZIP to Appetize. The archive
+`iOS app (unsigned .ipa + Appetize simulator build)` job and upload the ZIP to Appetize. The archive
 must contain `Spool.app` at its root, which the workflow does automatically.
 
 Check welcome/sign-in, journal entries, appointments, session consent, typed notes,
@@ -177,6 +177,7 @@ Routing uses guarded stacks ([src/app/_layout.tsx](src/app/_layout.tsx)):
 
 - Recording starts only after the consent script is read and **Everyone has agreed** is ticked.
 - Speech is transcribed **on the device** (`requiresOnDeviceRecognition: true`, `persist: false`), so no audio file is written or uploaded. On devices without on-device recognition, the app doesn't fall back to cloud recognition. It offers typed notes instead.
+- This works the same on iOS and Android. Android needs on-device recognition (Android 13 or later with Google's speech service) and the English offline model, which the app asks Android to download the first time.
 - When the session ends, only the transcript text goes to the API. It's held in memory on the phone until the upload succeeds, so an interrupted upload can be retried (P5). The API deletes the transcript once the summary draft exists.
 - The user reviews and edits every summary before saving. Unticking **Keep this summary** keeps only the goals.
 

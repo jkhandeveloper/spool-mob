@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Platform } from 'react-native';
 import { Button, Card, EmptyState, ErrorState, Gap, ListRow, Loading, Screen, Section, Stack, T } from '@/components/ui';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { formatLongDate } from '@/lib/format';
+import { recordingAvailable as canRecord } from '@/lib/speech';
 
 // 11 Your sessions (session history)
 export default function SessionsScreen() {
@@ -13,7 +13,6 @@ export default function SessionsScreen() {
   const pending = useQuery({ queryKey: ['sessions', 'pending'], queryFn: api.sessions.pending });
 
   const journalOnly = !!user?.journalOnly;
-  const canRecord = Platform.OS === 'ios';
   const footer = journalOnly || !canRecord ? undefined : (
     <Button title="Start a new session" icon="mic-outline" onPress={() => router.push('/session/new')} />
   );
@@ -43,8 +42,8 @@ export default function SessionsScreen() {
       {!journalOnly && !canRecord ? (
         <>
           <Card muted>
-            <T variant="bodyStrong">Session recording is available on iPhone only</T>
-            <T variant="caption" muted>Use the journal on Android. Voice session recording is available on iOS.</T>
+            <T variant="bodyStrong">Session recording is available in the Spool app</T>
+            <T variant="caption" muted>Use the journal here. Voice sessions are available in the iPhone and Android apps.</T>
           </Card>
           <Gap />
         </>

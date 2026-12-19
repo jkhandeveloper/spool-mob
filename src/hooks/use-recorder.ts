@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Platform } from 'react-native';
+import { AppState, Linking, Platform } from 'react-native';
 import { ensureOfflineLocale, speech, speechSupport } from '@/lib/speech';
 
 export type RecorderState =
@@ -8,14 +8,15 @@ export type RecorderState =
   | 'unsupported' // no on-device recognition: use typed notes
   | 'listening'
   | 'paused'
-  | 'interrupted' // phone call, Siri, audio route change…
+  | 'interrupted' // phone call, assistant, audio route change…
   | 'stopping'
   | 'stopped';
 
 const LEVELS = 48;
 
 /**
- * Live, on-device transcription for 03 Live session (and the P5 recording states).
+ * Live, on-device transcription for 03 Live session (and the P5 recording states),
+ * used on Android and the web. iOS has its own version in use-recorder.ios.ts.
  * Audio is not recorded or kept; only the recognized text is accumulated.
  */
 export function useRecorder() {
@@ -26,26 +27,38 @@ export function useRecorder() {
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const finals = useRef<string[]>([]);
+  const interimRef = useRef('');
+  const mounted = useRef(true);
   const stateRef = useRef<RecorderState>('starting');
   const endWaiters = useRef<(() => void)[]>([]);
+  // Set when Spool sends the user out of the app (Settings, or Android's speech
+  // model download), so setup runs again when they come back. Not on every
+  // return: Android's permission dialog also backgrounds the app, and retrying
+  // after a refusal would show the dialog again.
+  const leftToFix = useRef(false);
 
   const set = (s: RecorderState) => {
     stateRef.current = s;
-    setState(s);
+    if (mounted.current) setState(s);
   };
 
   const begin = useCallback(() => {
-    if (!speech) return;
-    speech.start({
-      lang: 'en-US',
-      interimResults: true,
-      continuous: true,
-      addsPunctuation: true,
-      requiresOnDeviceRecognition: true,
-      volumeChangeEventOptions: { enabled: true, intervalMillis: 120 },
-      // Keep the microphone stream entirely in memory; never write an audio file.
-      recordingOptions: { persist: false },
-    });
+    if (!speech || !mounted.current || stateRef.current === 'stopped' || stateRef.current === 'stopping') return;
+    try {
+      speech.start({
+        lang: 'en-US',
+        interimResults: true,
+        continuous: true,
+        addsPunctuation: true,
+        requiresOnDeviceRecognition: true,
+        volumeChangeEventOptions: { enabled: true, intervalMillis: 120 },
+        // Keep the microphone stream entirely in memory; never write an audio file.
+        recordingOptions: { persist: false },
+      });
+    } catch (error) {
+      setErrorMessage(error instanceof Error ? error.message : 'The microphone could not start. Please try again.');
+      set('interrupted');
+    }
   }, []);
 
   // Event subscriptions.
@@ -61,8 +74,10 @@ export function useRecorder() {
         const text = e.results[0]?.transcript?.trim() ?? '';
         if (e.isFinal) {
           if (text) finals.current.push(text);
+          interimRef.current = '';
           setInterim('');
         } else {
+          interimRef.current = text;
           setInterim(text);
         }
       }),
@@ -94,13 +109,13 @@ export function useRecorder() {
             return;
           default:
             setErrorMessage(e.message || 'Listening stopped unexpectedly.');
-            if (stateRef.current === 'listening') set('interrupted');
+            if (stateRef.current === 'listening' || stateRef.current === 'starting') set('interrupted');
         }
       }),
       speech.addListener('end', () => {
         endWaiters.current.splice(0).forEach((resolve) => resolve());
         // Recognizers stop on long silences (especially Android): keep listening.
-        if (stateRef.current === 'listening') begin();
+        if (mounted.current && stateRef.current === 'listening') begin();
       }),
     ];
     return () => subs.forEach((s) => s.remove());
@@ -109,27 +124,49 @@ export function useRecorder() {
   // Permission + start.
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      if (speechSupport() !== 'ok' || !speech) {
+    mounted.current = true;
+    const initialize = async () => {
+      set('starting');
+      try {
+        if (speechSupport() !== 'ok' || !speech) {
+          set('unsupported');
+          return;
+        }
+        const perm = await speech.requestPermissionsAsync();
+        if (cancelled) return;
+        if (!perm.granted) {
+          set('denied');
+          return;
+        }
+        const locale = await ensureOfflineLocale('en-US');
+        if (cancelled) return;
+        if (!locale.ready) {
+          // Android may have opened its model download: check again on return.
+          leftToFix.current = true;
+          setErrorMessage(locale.message ?? 'On-device speech recognition is not ready.');
+          set('unsupported');
+          return;
+        }
+        setErrorMessage(null);
+        begin();
+      } catch (error) {
+        if (cancelled) return;
+        setErrorMessage(error instanceof Error ? error.message : 'Microphone setup failed. Please try again.');
         set('unsupported');
-        return;
       }
-      const perm = await speech.requestPermissionsAsync();
-      if (cancelled) return;
-      if (!perm.granted) {
-        set('denied');
-        return;
-      }
-      const locale = await ensureOfflineLocale('en-US');
-      if (!locale.ready) {
-        setErrorMessage(locale.message ?? 'On-device speech recognition is not ready.');
-        set('unsupported');
-        return;
-      }
-      begin();
-    })().catch(() => set('unsupported'));
+    };
+    void initialize();
+    const appState = AppState.addEventListener('change', (next) => {
+      if (next !== 'active' || !leftToFix.current) return;
+      if (stateRef.current !== 'denied' && stateRef.current !== 'unsupported') return;
+      leftToFix.current = false;
+      void initialize();
+    });
     return () => {
       cancelled = true;
+      mounted.current = false;
+      stateRef.current = 'stopped';
+      appState.remove();
       speech?.abort();
     };
   }, [begin]);
@@ -166,18 +203,21 @@ export function useRecorder() {
       ]);
     }
     set('stopped');
-    return [...finals.current, interim].filter(Boolean).join(' ').trim();
-  }, [interim]);
+    return [...finals.current, interimRef.current].filter(Boolean).join(' ').trim();
+  }, []);
 
   const discard = useCallback(() => {
     set('stopped');
     speech?.abort();
     finals.current = [];
+    interimRef.current = '';
     setInterim('');
   }, []);
 
   const openSettings = useCallback(() => {
-    if (Platform.OS !== 'web') Linking.openSettings();
+    if (Platform.OS === 'web') return;
+    leftToFix.current = true;
+    void Linking.openSettings();
   }, []);
 
   return { state, elapsed, interim, levels, errorMessage, pause, resume, finish, discard, openSettings };

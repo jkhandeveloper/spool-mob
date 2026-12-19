@@ -1,19 +1,19 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { router } from 'expo-router';
-import { Platform, Share } from 'react-native';
+import { Share } from 'react-native';
 import { PrivacyDetails } from '@/components/privacy-details';
 import { Button, Card, Gap, InlineError, Screen, Section, Stack, T, ToggleRow } from '@/components/ui';
 import { useUpdateMe } from '@/hooks/use-update-me';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
 import { confirm, notify } from '@/lib/confirm';
+import { recordingAvailable as canRecord } from '@/lib/speech';
 
 // P9 Data & privacy details + controls
 export default function PrivacySettings() {
   const { user } = useAuth();
   const qc = useQueryClient();
   const update = useUpdateMe();
-  const canRecord = Platform.OS === 'ios';
 
   const exportData = useMutation({
     mutationFn: api.me.export,
@@ -52,8 +52,8 @@ export default function PrivacySettings() {
           />
         ) : (
           <>
-            <T variant="bodyStrong">Session recording is available on iPhone only</T>
-            <T variant="caption" muted>Android supports journals. Voice session recording is available on iOS.</T>
+            <T variant="bodyStrong">Session recording is available in the Spool app</T>
+            <T variant="caption" muted>Voice sessions are available in the iPhone and Android apps. Journals work here.</T>
           </>
         )}
       </Card>

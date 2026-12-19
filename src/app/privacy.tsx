@@ -1,17 +1,16 @@
 import { useState } from 'react';
-import { Platform } from 'react-native';
 import { Button, Checkbox, Gap, InlineError, Screen, T } from '@/components/ui';
 import { PrivacyDetails } from '@/components/privacy-details';
 import { Spacing } from '@/constants/theme';
 import { useAction } from '@/hooks/use-action';
 import { api } from '@/lib/api';
 import { useAuth } from '@/lib/auth';
+import { recordingAvailable as canRecord } from '@/lib/speech';
 
 // 09 Privacy & setup
 export default function PrivacySetup() {
   const { setUser, signOut } = useAuth();
   const [reviewed, setReviewed] = useState(false);
-  const canRecord = Platform.OS === 'ios';
 
   const action = useAction(async (journalOnly: boolean) => {
     if (!reviewed) throw new Error('Please review the privacy information and tick the box to continue.');

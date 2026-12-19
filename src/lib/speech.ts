@@ -16,6 +16,12 @@ try {
 
 export const speech = mod;
 
+/**
+ * Voice sessions run in the iPhone and Android apps. On the web there is no
+ * on-device recognizer, so the web build offers journals only.
+ */
+export const recordingAvailable = Platform.OS === 'ios' || Platform.OS === 'android';
+
 export type SpeechSupport = 'ok' | 'no-module' | 'unavailable' | 'no-on-device';
 
 /**
