@@ -20,7 +20,8 @@
       },
       "infoPlist": {
         "NSSpeechRecognitionUsageDescription": "Spool turns your session into text on this phone so it can create a summary for you to review.",
-        "NSMicrophoneUsageDescription": "Spool uses the microphone during sessions you choose to record. Speech is transcribed on your phone and audio is never saved."
+        "NSMicrophoneUsageDescription": "Spool uses the microphone during sessions you choose to record. Speech is transcribed on your phone and audio is never saved.",
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {
@@ -34,8 +35,6 @@
       "predictiveBackGestureEnabled": false,
       "permissions": [
         "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.FOREGROUND_SERVICE",
-        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK",
         "android.permission.RECORD_AUDIO"
       ]
     },
@@ -82,7 +81,7 @@
         {
           "microphonePermission": "Spool uses the microphone during sessions you choose to record. Speech is transcribed on your phone and audio is never saved.",
           "recordAudioAndroid": false,
-          "enableBackgroundPlayback": true
+          "enableBackgroundPlayback": false
         }
       ],
       "expo-status-bar",

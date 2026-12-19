@@ -3,7 +3,7 @@ import { setAudioModeAsync, useAudioPlayer, useAudioPlayerStatus } from 'expo-au
 import { useQuery } from '@tanstack/react-query';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Platform, Pressable, View } from 'react-native';
 import { MeditationScript } from '@/components/meditation-script';
 import { Button, ErrorState, Gap, Loading, Screen, T } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -12,6 +12,13 @@ import { useTheme } from '@/hooks/use-theme';
 import { api } from '@/lib/api';
 import { formatDuration } from '@/lib/format';
 import type { Meditation, MeditationAudio } from '@/lib/types';
+
+/**
+ * Background playback and lock-screen controls are iOS only. On Android they need a
+ * media-playback foreground service, which Spool doesn't ship, so the meditation
+ * pauses when the app leaves the screen (the player keeps the screen awake).
+ */
+const BACKGROUND_AUDIO = Platform.OS === 'ios';
 
 /** Index of the last cue whose start time has been reached. */
 function cueAt(cueStarts: number[], elapsed: number): number {
@@ -64,7 +71,7 @@ export default function MeditationPlayer() {
   useEffect(() => {
     void setAudioModeAsync({
       playsInSilentMode: true,
-      shouldPlayInBackground: true,
+      shouldPlayInBackground: BACKGROUND_AUDIO,
       interruptionMode: 'doNotMix',
     });
     return () => {
@@ -105,11 +112,13 @@ export default function MeditationPlayer() {
    */
   const playFromStart = async (meditation: Meditation, rewind: boolean) => {
     if (rewind) await player.seekTo(0);
-    player.setActiveForLockScreen(true, {
-      title: meditation.title,
-      artist: 'Spool',
-      albumTitle: 'Guided meditation',
-    });
+    if (BACKGROUND_AUDIO) {
+      player.setActiveForLockScreen(true, {
+        title: meditation.title,
+        artist: 'Spool',
+        albumTitle: 'Guided meditation',
+      });
+    }
     player.play();
   };
 
