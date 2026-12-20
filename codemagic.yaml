@@ -37,7 +37,7 @@ workflows:
           </dict>
           </plist>
           EOF
-          xcodebuild -workspace ios/Spool.xcworkspace -scheme Spool -configuration Release -archivePath build/Spool.xcarchive archive CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=6834842395
+          xcodebuild -workspace ios/Spool.xcworkspace -scheme Spool -configuration Release -archivePath build/Spool.xcarchive archive CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=6834842395 -allowProvisioningUpdates
           xcodebuild -exportArchive -archivePath build/Spool.xcarchive -exportPath build/ipa -exportOptionsPlist ios/ExportOptions.plist
     artifacts:
       - build/ipa/*.ipa
