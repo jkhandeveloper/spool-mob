@@ -21,7 +21,7 @@ workflows:
         script: |
           npx expo prebuild --platform ios --clean
           cd ios && pod install && cd ..
-          xcodebuild -workspace ios/spoolmob.xcworkspace -scheme spoolmob -configuration Release -archivePath build/spoolmob.xcarchive archive
-          xcodebuild -exportArchive -archivePath build/spoolmob.xcarchive -exportPath build/ipa -exportOptionsPlist ios/ExportOptions.plist
+          xcodebuild -workspace ios/Spool.xcworkspace -scheme Spool -configuration Release -archivePath build/Spool.xcarchive archive
+          xcodebuild -exportArchive -archivePath build/Spool.xcarchive -exportPath build/ipa -exportOptionsPlist ios/ExportOptions.plist
     artifacts:
       - build/ipa/*.ipa
