@@ -21,7 +21,23 @@ workflows:
         script: |
           npx expo prebuild --platform ios --clean
           cd ios && pod install && cd ..
-          xcodebuild -workspace ios/Spool.xcworkspace -scheme Spool -configuration Release -archivePath build/Spool.xcarchive archive
+          cat > ios/ExportOptions.plist << 'EOF'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+              <key>method</key>
+              <string>app-store-connect</string>
+              <key>signingStyle</key>
+              <string>automatic</string>
+              <key>teamID</key>
+              <string>6834842395</string>
+              <key>provisioningProfiles</key>
+              <dict/>
+          </dict>
+          </plist>
+          EOF
+          xcodebuild -workspace ios/Spool.xcworkspace -scheme Spool -configuration Release -archivePath build/Spool.xcarchive archive CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=6834842395
           xcodebuild -exportArchive -archivePath build/Spool.xcarchive -exportPath build/ipa -exportOptionsPlist ios/ExportOptions.plist
     artifacts:
       - build/ipa/*.ipa
